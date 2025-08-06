@@ -113,18 +113,24 @@ export const useHyperlane = (config?: Partial<HyperlaneConfig>) => {
    * Load Warp Route configuration
    */
   const loadWarpConfig = async (core: HyperlaneCore) => {
-    // This would typically be loaded from a registry or configuration
-    return {
-      ethereum: {
-        type: 'collateral',
-        token: '0xA0b86a33E6442B71C4e16F3f8BEE4dd18e10B5F9', // USDC
-        mailbox: await core.getContracts('ethereum').mailbox.address,
-      },
-      arbitrum: {
-        type: 'synthetic',
-        mailbox: await core.getContracts('arbitrum').mailbox.address,
-      },
-    };
+    try {
+      // This would typically be loaded from a registry or configuration
+      return {
+        ethereum: {
+          type: 'collateral',
+          token: '0xA0b86a33E6442B71C4e16F3f8BEE4dd18e10B5F9', // USDC
+          mailbox: await core.getContracts('ethereum').mailbox.address,
+        },
+        arbitrum: {
+          type: 'synthetic',
+          mailbox: await core.getContracts('arbitrum').mailbox.address,
+        },
+      };
+    } catch (error) {
+      console.error('Failed to load Warp config:', error);
+      // Return basic config if loading fails
+      return {};
+    }
   };
 
   /**
