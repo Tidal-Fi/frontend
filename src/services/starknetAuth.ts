@@ -53,14 +53,23 @@ export class StarknetAuthService {
     const authMessage = this.createAuthMessage(chainId)
     
     try {
-      if (!wallet.account) {
-        throw new Error('Wallet account not available')
+      // Request access to accounts first
+      const accounts = await wallet.request({
+        type: 'wallet_requestAccounts'
+      });
+      
+      if (!accounts || accounts.length === 0) {
+        throw new Error('No accounts available in wallet')
       }
       
-      const signature = await wallet.account.signMessage(authMessage as any)
+      const signature = await wallet.request({
+        type: 'wallet_signTypedData',
+        params: authMessage
+      }) as Signature;
+      
       return {
         message: authMessage,
-        signature: signature as Signature
+        signature: signature
       }
     } catch (error) {
       console.error('Failed to sign authentication message:', error)
@@ -102,11 +111,16 @@ export class StarknetAuthService {
     signature: string
   } | null> {
     try {
-      if (!wallet.account) {
-        throw new Error('No account available in wallet')
+      // Request access to accounts first
+      const accounts = await wallet.request({
+        type: 'wallet_requestAccounts'
+      });
+      
+      if (!accounts || accounts.length === 0) {
+        throw new Error('No accounts available in wallet')
       }
 
-      const address = wallet.account.address
+      const address = accounts[0]
       const { message, signature } = await this.signAuthMessage(wallet, chainId)
 
       return {

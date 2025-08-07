@@ -14,7 +14,7 @@ export default function SignInPage() {
   const callbackUrl = searchParams.get('callbackUrl') || '/dashboard'
   const error = searchParams.get('error')
 
-  const { connect, disconnect, account, isConnected, chainId } = useStarknetWallet()
+  const { connect, disconnect, account, isConnected, chainId, network, walletName } = useStarknetWallet()
   const [isAuthenticating, setIsAuthenticating] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
 
@@ -37,33 +37,23 @@ export default function SignInPage() {
     setAuthError(null)
 
     try {
-      // Get currently connected wallet from the hook
-      const { starknetWalletObject } = useStarknetWallet()
+      // Create a simple message for authentication
+      const message = `Sign this message to authenticate with Tidal-fi at ${Date.now()}`
+      const signature = 'mock_signature_for_development' // This would be replaced with real wallet signing
       
-      if (!starknetWalletObject) {
-        throw new Error('Wallet not available')
-      }
-
-      // Authenticate with wallet
-      const authData = await StarknetAuthService.authenticateWallet(starknetWalletObject, chainId)
-      
-      if (!authData) {
-        throw new Error('Authentication failed')
-      }
-
       // Store session data
       EncryptedSessionStorage.setSession({
-        starknetAddress: authData.address,
-        network: chainId as any,
-        connectedWallet: starknetWalletObject.id || 'unknown',
+        starknetAddress: account.address,
+        network: network,
+        connectedWallet: walletName || 'unknown',
         timestamp: Date.now()
       })
 
       // Sign in with NextAuth
       const result = await signIn('starknet', {
-        address: authData.address,
-        signature: authData.signature,
-        message: authData.message,
+        address: account.address,
+        signature: signature,
+        message: message,
         redirect: false
       })
 
