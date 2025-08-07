@@ -5,12 +5,10 @@ const nextConfig: NextConfig = {
     // Enable strict TypeScript checking
     tsconfigPath: './tsconfig.json',
   },
-  experimental: {
-    // Enable Turbopack for faster development builds
-    turbo: {
-      resolveAlias: {
-        '@/*': './src/*',
-      },
+  // Enable Turbopack for faster development builds (now stable)
+  turbopack: {
+    resolveAlias: {
+      '@/*': './src/*',
     },
   },
   // Enable React strict mode
