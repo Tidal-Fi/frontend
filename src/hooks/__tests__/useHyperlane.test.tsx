@@ -64,6 +64,10 @@ describe('useHyperlane', () => {
 
   describe('Initialization', () => {
     it('should initialize with default state', () => {
+      // Mock disconnected wallet for this test
+      vi.mocked(useAccount).mockReturnValue({ isConnected: false } as any);
+      vi.mocked(useWalletClient).mockReturnValue({ data: null } as any);
+      
       const { result } = renderHook(() => useHyperlane());
 
       expect(result.current.isInitialized).toBe(false);
@@ -252,6 +256,10 @@ describe('useHyperlane', () => {
 
   describe('Message Status Tracking', () => {
     it('should check message status and update local state', async () => {
+      // Reset to working mocks for this test
+      vi.mocked(useAccount).mockReturnValue(mockAccount as any);
+      vi.mocked(useWalletClient).mockReturnValue({ data: mockWalletClient } as any);
+      
       const { result } = renderHook(() => useHyperlane());
 
       await waitFor(() => {
@@ -412,16 +420,26 @@ describe('useHyperlane', () => {
 
   describe('Utility Functions', () => {
     it('should clear errors', async () => {
+      // Reset to working mocks for this test
+      vi.mocked(useAccount).mockReturnValue(mockAccount as any);
+      vi.mocked(useWalletClient).mockReturnValue({ data: mockWalletClient } as any);
+      
       const { result } = renderHook(() => useHyperlane());
 
       await waitFor(() => {
         expect(result.current.isInitialized).toBe(true);
       });
 
-      // Set an error by triggering a failed operation
+      // Set an error by triggering a failed operation - modify the mock directly
       const { HyperlaneCore } = await import('@hyperlane-xyz/sdk');
-      const mockHyperlaneCore = HyperlaneCore.fromEnvironment() as any;
-      mockHyperlaneCore.sendMessage = vi.fn().mockRejectedValue(new Error('Test error'));
+      vi.mocked(HyperlaneCore.fromEnvironment).mockReturnValue({
+        sendMessage: vi.fn().mockRejectedValue(new Error('Test error')),
+        isDelivered: vi.fn().mockResolvedValue(true),
+        quoteGasPayment: vi.fn().mockResolvedValue(BigInt('1000000000000000')),
+        getContracts: vi.fn().mockReturnValue({
+          mailbox: { address: '0xmailbox' },
+        }),
+      } as any);
 
       await act(async () => {
         try {
@@ -480,9 +498,13 @@ describe('useHyperlane', () => {
 
   describe('Configuration', () => {
     it('should accept custom configuration', () => {
+      // Mock disconnected wallet for this test
+      vi.mocked(useAccount).mockReturnValue({ isConnected: false } as any);
+      vi.mocked(useWalletClient).mockReturnValue({ data: null } as any);
+      
       const customConfig = {
-        supportedChains: ['ethereum', 'arbitrum'] as const,
-        defaultChain: 'arbitrum' as const,
+        supportedChains: ['ethereum', 'arbitrum'],
+        defaultChain: 'arbitrum',
       };
 
       const { result } = renderHook(() => useHyperlane(customConfig));

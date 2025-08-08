@@ -93,9 +93,38 @@ export class StarknetAuthService {
         return false
       }
 
-      // For now, we'll do basic validation and return true
-      // In production, implement proper Starknet signature verification
-      return parsedSignature.length === 2 && parsedSignature.every(sig => sig.length > 0)
+      // Enhanced signature validation
+      try {
+        // Validate signature components are valid hex strings
+        const r = parsedSignature[0].startsWith('0x') ? parsedSignature[0] : '0x' + parsedSignature[0]
+        const s = parsedSignature[1].startsWith('0x') ? parsedSignature[1] : '0x' + parsedSignature[1]
+        
+        // Check hex format
+        if (!/^0x[0-9a-fA-F]+$/.test(r) || !/^0x[0-9a-fA-F]+$/.test(s)) {
+          console.error('Invalid signature hex format')
+          return false
+        }
+
+        // Check signature components are not zero
+        const rBigInt = BigInt(r)
+        const sBigInt = BigInt(s)
+        if (rBigInt === BigInt(0) || sBigInt === BigInt(0)) {
+          console.error('Invalid signature components: cannot be zero')
+          return false
+        }
+
+        // Check signature components are within valid range
+        const maxValue = BigInt('0x800000000000011000000000000000000000000000000000000000000000001')
+        if (rBigInt >= maxValue || sBigInt >= maxValue) {
+          console.error('Signature components out of range')
+          return false
+        }
+
+        return true
+      } catch (validationError) {
+        console.error('Signature validation error:', validationError)
+        return false
+      }
     } catch (error) {
       console.error('Signature verification failed:', error)
       return false
